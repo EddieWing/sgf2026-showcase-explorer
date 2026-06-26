@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"/Users/viachaslaulukyanenka/Library/Application Support/Claude/local-agent-mode-sessions/0b8c4a0a-c5b5-4977-a3ec-cfe1617b4e1d/1c317d62-ab71-4b9e-80fe-fbc2b444803d/local_e873d39a-5bd0-4588-be1c-94f79596e804/outputs/\" && ls -la && echo \"---SIZE---\" && du -h data.json)",
+      "Bash(python3 -c ' *)",
+      "Bash(npm -v)",
+      "Bash(mkdir -p public/data)",
+      "Bash(cp __TRACKED_VAR__/data.json public/data/data.json)",
+      "Bash(cp __TRACKED_VAR__/SGF2026_Showcase_Database_round2.xlsx public/data/SGF2026_Showcase_Database.xlsx)",
+      "Bash(python3 -c \"import PIL; print\\('PIL', PIL.__version__\\)\")",
+      "Bash(which rsvg-convert *)",
+      "Bash(python3 -c \"import cairosvg; print\\('cairosvg ok'\\)\")",
+      "Bash(npm install *)",
+      "Bash(python3 -)",
+      "Bash(npx tsc *)",
+      "Bash(rm -f tsconfig.node.json)",
+      "Bash(sed -i '' 's/\"build\": \"tsc -b && vite build\"/\"build\": \"tsc --noEmit \\\\&\\\\& vite build\"/' package.json)",
+      "Bash(npx vite *)"
+    ]
+  }
+}
