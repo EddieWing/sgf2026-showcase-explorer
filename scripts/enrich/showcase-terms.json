@@ -1,0 +1,91 @@
+{
+  "_note": "How a game gets into each show. access: open-call | invite | paid | first-party | unknown. fee: what is publicly known, or null. Checked Nov 2026; figures may be from an earlier edition (see year). Edit freely.",
+  "summer-game-fest-live": {
+    "access": "paid",
+    "fee": "Reported $250k (1 min) to $550k (2.5 min) per trailer; some editorial slots are free",
+    "year": 2024,
+    "source": "https://www.gamedeveloper.com/business/report-summer-games-fest-trailers-can-cost-devs-up-to-550k"
+  },
+  "the-mix-summer-game-showcase": {
+    "access": "open-call",
+    "fee": "$500 per showcase if selected (2023–24); $600 for MIX Fall 2026",
+    "year": 2026,
+    "source": "https://form.jotform.com/261796804933974"
+  },
+  "black-voices-in-gaming": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2023,
+    "source": "https://www.jotform.com/230889164989983",
+    "notes": "Submissions ran through The MIX form in 2023"
+  },
+  "day-of-the-devs": {
+    "access": "open-call",
+    "fee": "Free (non-profit, curated by Double Fine and iam8bit)",
+    "year": 2025,
+    "source": "https://videogameschronicle.com/news/gallery-heres-every-game-shown-at-the-day-of-the-devs-showcase"
+  },
+  "wholesome-direct": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2024,
+    "source": "https://docs.google.com/forms/d/e/1FAIpQLScMjEKjAbyPog50NRzYj5ip3L-CprBuQ2KsPTIzQz_Vf3d02w/viewform",
+    "notes": "Curated from a public form; no fee stated on the form"
+  },
+  "best-indie-games-summer-showcase": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2025,
+    "source": "https://gamespress.com/Get-Ready-for-INDIE3-Clemmys-BIG-Best-Indie-Games-Summer-Showcase-is-B",
+    "notes": "Public form; 1,000+ applicants and about 150 picked in 2024"
+  },
+  "frosty-games-fest": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2026,
+    "source": "https://www.screenhub.com.au/news/games/frosty-games-fest-2026-eoi-open-2695117/",
+    "notes": "Australian and New Zealand teams only"
+  },
+  "pc-gaming-show": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2019,
+    "source": "https://www.pcgamer.com/game-devs-showcase-your-game-at-e3-2019-in-the-pc-gaming-show",
+    "notes": "Public submission form; commercial terms not public"
+  },
+  "future-games-show-summer-showcase": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2026,
+    "source": "https://www.fixgamingchannel.com/future-games-show-gamescom-2026/",
+    "notes": "Developer sign-up on the FGS site; commercial terms not public"
+  },
+  "fgs-live-from-los-angeles": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2026,
+    "source": "https://www.fixgamingchannel.com/future-games-show-gamescom-2026/",
+    "notes": "Same sign-up as the main Future Games Show"
+  },
+  "latin-american-games-showcase": {
+    "access": "open-call",
+    "fee": null,
+    "year": 2025,
+    "source": "https://itch.io/jam/lags-game-jam",
+    "notes": "Curated; the LAGS game jam also sends at least 3 games to the show"
+  },
+  "women-led-games-showcase": { "access": "open-call", "fee": null, "year": null, "source": null, "notes": "Curated, sponsor-backed; terms not found" },
+  "playstation-state-of-play": { "access": "first-party", "fee": null, "year": null, "source": null, "notes": "Platform holder show; partners are invited" },
+  "xbox-games-showcase-gears-e-day-direct": { "access": "first-party", "fee": null, "year": null, "source": null, "notes": "Platform holder show; partners are invited" },
+  "nintendo-direct-june-2026": { "access": "first-party", "fee": null, "year": null, "source": null, "notes": "Platform holder show; partners are invited" },
+  "ign-live-reveals": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "midsummer-nights-scream": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "shacknews-e4-indie-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "access-ability-summer-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "gayming-pride-parade": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "green-games-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "southeast-asian-games-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "story-rich-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "deutsche-indie-showcase": { "access": "unknown", "fee": null, "year": null, "source": null },
+  "india-games-showcase": { "access": "unknown", "fee": null, "year": null, "source": null }
+}

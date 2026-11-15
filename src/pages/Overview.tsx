@@ -8,7 +8,9 @@ import {
   byTier,
   highlights,
   kpis,
+  median,
 } from '../lib/derive';
+import { TIPS } from '../lib/labels';
 import { StatCard } from '../components/StatCard';
 import { Card, SectionHeading } from '../components/ui';
 import { TierBadge } from '../components/TierBadge';
@@ -34,6 +36,10 @@ export default function Overview() {
   const movers = useMemo(() => boardGames(games, 'movers').slice(0, 10), [games]);
   const tiers = useMemo(() => byTier(games), [games]);
   const cards = useMemo(() => highlights(games).slice(0, 6), [games]);
+  const medLift = useMemo(
+    () => median(games.map((g) => g.lift).filter((x): x is number => typeof x === 'number')),
+    [games],
+  );
   const topShows = useMemo(
     () =>
       [...(raw?.showcases ?? [])]
@@ -48,9 +54,12 @@ export default function Overview() {
         <p className="text-sm font-semibold uppercase tracking-wider text-accent">
           Summer Game Fest 2026
         </p>
-        <h1 className="mt-1 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-          Showcase Explorer
-        </h1>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            Showcase Explorer
+          </h1>
+          <span className="hand-note" aria-hidden="true">what a slot is worth</span>
+        </div>
         <p className="mt-3 text-lg text-muted">
           For every game shown across {raw?.meta.showcaseCount} June-2026 showcases, how its{' '}
           <strong className="font-semibold text-text">wishlists and followers moved in the
@@ -65,7 +74,7 @@ export default function Overview() {
       <WindowExplainer />
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Total games" value={fmtInt(k.totalGames)} />
         <StatCard label="On Steam" value={fmtInt(k.onSteam)} />
         <StatCard
@@ -78,6 +87,16 @@ export default function Overview() {
           value={<span className="text-positive">{fmtDelta(k.sumDFollowers)}</span>}
           sub="followers gained"
         />
+        <StatCard
+          label="Median lift"
+          tip={TIPS.lift}
+          value={<span className="text-positive">{fmtDelta(medLift)}</span>}
+          sub={
+            <Link to="/insights" className="text-accent hover:underline">
+              above trend, per game →
+            </Link>
+          }
+        />
         <StatCard label="Showcases" value={fmtInt(k.showcases)} />
       </div>
 
@@ -89,7 +108,7 @@ export default function Overview() {
             <Link
               key={h.label}
               to={`/games/${h.game.slug}`}
-              className="group rounded-2xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-accent"
+              className="group rounded border-[1.5px] border-text bg-bg p-4 transition-colors hover:border-accent"
             >
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
                 <TrendingUp size={13} /> {h.label}
@@ -179,7 +198,7 @@ export default function Overview() {
       <div className="flex justify-center pt-2">
         <Link
           to="/games"
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover"
+          className="inline-flex items-center gap-2 rounded border border-text bg-text px-6 py-3 text-base font-semibold text-white transition-colors hover:border-accent hover:bg-accent"
         >
           Explore all {fmtInt(k.totalGames)} games <ArrowRight size={18} />
         </Link>

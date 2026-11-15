@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Moon, Sun, BarChart3, Menu, X, GitCompare } from 'lucide-react';
+import { Search, Menu, X, GitCompare } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CommandPalette } from './CommandPalette';
 import { PageSkeleton } from './Skeletons';
-import { useTheme } from '../lib/theme';
 import { useDataset } from '../data/useDataset';
 import { useCompare } from '../data/compare';
 import { cn } from '../lib/cn';
@@ -21,7 +20,6 @@ const NAV = [
 export function Layout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const { theme, toggle } = useTheme();
   const { ids } = useCompare();
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,14 +41,15 @@ export function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-bg">
-      <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur">
+    <div className="min-h-screen">
+      <header
+        className="sticky z-[5] border-b-2 border-text bg-bg"
+        style={{ top: 'var(--site-header-h)' }}
+      >
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-white">
-              <BarChart3 size={16} />
-            </span>
-            <span className="hidden sm:inline">SGF&nbsp;2026</span>
+          <Link to="/" className="flex items-baseline gap-2 font-extrabold tracking-tight" style={{ fontStretch: '112%' }}>
+            <span>SGF&nbsp;2026</span>
+            <span className="hidden text-sm font-medium text-muted lg:inline">Showcase Explorer</span>
           </Link>
 
           <nav className="ml-2 hidden items-center gap-1 md:flex">
@@ -93,14 +92,6 @@ export function Layout() {
                 <span>{ids.length}</span>
               </button>
             )}
-
-            <button
-              onClick={toggle}
-              className="rounded-lg border border-border bg-surface p-2 text-muted transition-colors hover:text-text"
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
 
             <button
               onClick={() => setMobileNav((m) => !m)}
@@ -170,17 +161,39 @@ function navClass(active: boolean) {
 function Footer() {
   return (
     <footer className="mt-12 border-t border-border">
-      <div className="mx-auto max-w-7xl px-4 py-8 text-sm text-muted">
-        <p className="max-w-3xl">
-          Wishlist / follower figures are modeled Gamalytic estimates over a per-game window
-          (show date ±7 days) — directional, not official Valve numbers.
-        </p>
-        <p className="mt-2">
-          <Link to="/about" className="text-accent hover:underline">
-            Methodology &amp; sources →
-          </Link>
-        </p>
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm text-muted md:grid-cols-[1fr_auto] md:items-end">
+        <div className="max-w-3xl space-y-2">
+          <p>
+            Wishlist and follower figures are modeled Gamalytic estimates over a per-game window
+            (show date ±7 days). Directional, not official Valve numbers. Patterns in this data
+            are correlations, not proof of cause.
+          </p>
+          <p>
+            <Link to="/about" className="text-accent hover:underline">
+              Methodology, metrics and sources →
+            </Link>
+          </p>
+        </div>
+        <AuthorCard />
       </div>
     </footer>
+  );
+}
+
+/** Who made this, and the way to talk to him. */
+export function AuthorCard() {
+  return (
+    <div className="max-w-sm rounded border-[1.5px] border-text bg-bg p-4 text-text">
+      <p className="text-sm">
+        Built by <strong>Slava Lukyanenka</strong>, producer and creative director
+        (S.T.A.L.K.E.R. 2, Cyberpunk 2077). Planning a showcase campaign for your game?
+      </p>
+      <a
+        href="https://holistic.games/#contact"
+        className="mt-3 inline-flex items-center rounded border border-text bg-text px-4 py-2 text-sm font-medium text-white hover:border-accent hover:bg-accent"
+      >
+        Book a call
+      </a>
+    </div>
   );
 }

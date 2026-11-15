@@ -2,7 +2,21 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDataset } from '../data/useDataset';
 import { usePageTitle } from '../lib/usePageTitle';
-import { byTier, byPlatform, byPublisher } from '../lib/derive';
+import {
+  byTier,
+  byPlatform,
+  byPublisher,
+  firstAppearances,
+  byAnnouncementType,
+  bySlot,
+  byGenre,
+  byShowCount,
+  afterglow,
+  showMedianLift,
+} from '../lib/derive';
+import { SliceTable, CorrelationNote, InfoTip } from '../components/SliceTable';
+import { AccessBadge } from '../components/AccessBadge';
+import { TIPS } from '../lib/labels';
 import { Card, SectionHeading } from '../components/ui';
 import { VBarChart } from '../components/charts/VBarChart';
 import { BarRowChart } from '../components/charts/BarRowChart';
@@ -17,7 +31,7 @@ const TIER_COLORS: Record<string, string> = {
 };
 
 export default function Insights() {
-  const { games, raw } = useDataset();
+  const { games, raw, byId } = useDataset();
   const navigate = useNavigate();
   usePageTitle('Insights');
 
@@ -28,8 +42,16 @@ export default function Insights() {
   const showcaseRanking = useMemo(() => {
     return [...(raw?.showcases ?? [])]
       .sort((a, b) => b.totalDWL - a.totalDWL)
-      .map((s) => ({ ...s }));
-  }, [raw]);
+      .map((s) => ({ ...s, medianLift: showMedianLift(s, byId) }));
+  }, [raw, byId]);
+
+  const apps = useMemo(() => (raw ? firstAppearances(raw, byId) : []), [raw, byId]);
+  const typeRows = useMemo(() => byAnnouncementType(apps), [apps]);
+  const slotRows = useMemo(() => bySlot(apps), [apps]);
+  const genreRows = useMemo(() => byGenre(games), [games]);
+  const showCountRows = useMemo(() => byShowCount(games), [games]);
+  const glow = useMemo(() => afterglow(games), [games]);
+  const exactShows = raw?.showcases.filter((s) => s.orderConf === 'exact').length ?? 0;
 
   const tierTotalDWL = tiers.map((t) => ({
     label: t.tier,
@@ -60,6 +82,96 @@ export default function Insights() {
           your browser.
         </p>
       </header>
+
+      <CorrelationNote />
+
+      {/* What to bring */}
+      <Card>
+        <SectionHeading title="What to bring to a show" />
+        <p className="mb-3 text-sm text-muted">
+          Lift by what the game showed in its first showcase. Reveals sit on top partly because a
+          fresh page has no trend to subtract, so its whole gain counts as lift.
+        </p>
+        <SliceTable rows={typeRows} rowHeader="Segment" />
+      </Card>
+
+      {/* Slot */}
+      <Card>
+        <SectionHeading title="Where in the running order" />
+        <p className="mb-3 text-sm text-muted">
+          Lift by slot in the game’s first showcase. Only the {exactShows} shows with an exact
+          running order (6+ segments) are counted. Opening and closing slots are also inside the
+          first and last thirds.
+        </p>
+        <SliceTable
+          rows={slotRows}
+          rowHeader="Slot"
+          footnote="Organisers place their strongest games deliberately, so slot and game strength are tangled."
+        />
+      </Card>
+
+      {/* Genres */}
+      <Card>
+        <SectionHeading title="By Steam genre" />
+        <SliceTable
+          rows={genreRows}
+          rowHeader="Genre"
+          footnote="Steam genres from Gamalytic; a game can have several, so rows overlap."
+        />
+      </Card>
+
+      {/* Show count */}
+      <Card>
+        <SectionHeading title="One show or several" />
+        <SliceTable
+          rows={showCountRows}
+          rowHeader="Shows"
+          footnote="Games that get into several shows are usually the stronger ones to begin with, so this is not the payoff of booking more slots."
+        />
+      </Card>
+
+      {/* Afterglow */}
+      <Card>
+        <SectionHeading title="Afterglow: what is left a month and a quarter later" />
+        <p className="mb-3 text-sm text-muted">
+          Medians per game against T−7. Games that launched within 90 days of their show are left
+          out, because launch turns wishlists into sales.
+        </p>
+        <div className="overflow-x-auto rounded border border-border bg-bg">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-surface text-left text-xs uppercase tracking-wide text-muted">
+                <th className="px-3 py-2">Tier</th>
+                <th className="px-3 py-2 text-right">Games</th>
+                <th className="px-3 py-2 text-right" title={TIPS.dWL}>dWL ±7d</th>
+                <th className="px-3 py-2 text-right" title={TIPS.dWL30}>+30d</th>
+                <th className="px-3 py-2 text-right" title={TIPS.dWL90}>+90d</th>
+                <th className="px-3 py-2 text-right" title={TIPS.paceRatio}>
+                  Pace after <InfoTip tip={TIPS.paceRatio} />
+                </th>
+                <th className="px-3 py-2 text-right">Kept a faster pace</th>
+              </tr>
+            </thead>
+            <tbody>
+              {glow.map((r) => (
+                <tr key={r.group} className={r.group === 'All' ? 'bg-surface font-semibold' : 'border-b border-border'}>
+                  <td className="px-3 py-2 font-medium">{r.group}</td>
+                  <td className="px-3 py-2 text-right tabular text-muted">{fmtInt(r.n)}</td>
+                  <td className="px-3 py-2 text-right tabular">{fmtDelta(r.dWL)}</td>
+                  <td className="px-3 py-2 text-right tabular">{fmtDelta(r.dWL30)}</td>
+                  <td className="px-3 py-2 text-right tabular">{fmtDelta(r.dWL90)}</td>
+                  <td className="px-3 py-2 text-right tabular">
+                    {r.paceRatio === null ? '—' : `${r.paceRatio.toFixed(1)}×`}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular">
+                    {r.keptPace === null ? '—' : `${Math.round(r.keptPace * 100)}%`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       {/* By tier */}
       <Card>
@@ -129,7 +241,7 @@ export default function Insights() {
       <Card>
         <SectionHeading title="Showcase ranking · Σ dWL" />
         <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-border bg-surface text-left text-xs uppercase tracking-wide text-muted">
                 <th className="w-10 px-3 py-2 text-right">#</th>
@@ -137,7 +249,13 @@ export default function Insights() {
                 <th className="px-3 py-2 text-right">Games</th>
                 <th className="px-3 py-2 text-right">Σ dWL</th>
                 <th className="px-3 py-2 text-right">Avg dWL</th>
-                <th className="px-3 py-2 text-right">Hit rate</th>
+                <th className="px-3 py-2 text-right" title={TIPS.medianLift}>
+                  Median lift <InfoTip tip={TIPS.medianLift} />
+                </th>
+                <th className="px-3 py-2 text-right" title={TIPS.hitRate}>
+                  Hit rate <InfoTip tip={TIPS.hitRate} />
+                </th>
+                <th className="px-3 py-2">Access</th>
               </tr>
             </thead>
             <tbody>
@@ -154,8 +272,12 @@ export default function Insights() {
                     {fmtDelta(s.totalDWL)}
                   </td>
                   <td className="px-3 py-2 text-right tabular">{fmtInt(s.avgDWL)}</td>
+                  <td className="px-3 py-2 text-right tabular">{fmtDelta(s.medianLift)}</td>
                   <td className="px-3 py-2 text-right tabular">
                     {Math.round(s.hitRate * 100)}%
+                  </td>
+                  <td className="px-3 py-2">
+                    <AccessBadge terms={s.terms} />
                   </td>
                 </tr>
               ))}

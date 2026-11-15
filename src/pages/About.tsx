@@ -5,6 +5,8 @@ import { TierBadge } from '../components/TierBadge';
 import { WindowExplainer } from '../components/WindowExplainer';
 import { usePageTitle } from '../lib/usePageTitle';
 import type { Tier } from '../data/types';
+import { GLOSSARY } from '../lib/labels';
+import { CorrelationNote } from '../components/SliceTable';
 
 export default function About() {
   const { raw } = useDataset();
@@ -71,6 +73,25 @@ export default function About() {
       </section>
 
       <section>
+        <h2 className="mb-2 text-lg font-bold">Metrics</h2>
+        <Card>
+          <dl className="space-y-3 text-sm leading-relaxed">
+            {GLOSSARY.map((g) => (
+              <div key={g.term} className="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+                <dt className="font-semibold">{g.term}</dt>
+                <dd className="text-muted">{g.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-lg font-bold">Correlation is not causation</h2>
+        <CorrelationNote />
+      </section>
+
+      <section>
         <h2 className="mb-2 text-lg font-bold">Methodology</h2>
         <Card>
           <ul className="space-y-2 text-sm leading-relaxed">
@@ -113,6 +134,16 @@ export default function About() {
             sums and averages.
           </p>
           <p>
+            <strong className="text-text">Campaign view.</strong> A game shown in several
+            showcases counts fully in each of them. The numbers describe each game’s whole
+            campaign around its first show, not a split of credit between shows.
+          </p>
+          <p>
+            <strong className="text-text">Showcase access and fees</strong> come from public
+            sources (submission forms, press reports) and may be from an earlier edition. Each
+            show page links its source; “Not public” means nothing was found.
+          </p>
+          <p>
             <strong className="text-text">Negative deltas are real.</strong> Wishlists can
             fall (post-launch cleanups), and we keep those rather than hiding them.
           </p>
@@ -144,7 +175,9 @@ export default function About() {
               <ExternalLink size={15} /> Raw data.json
             </a>
           </div>
-          <p className="text-xs text-muted">Built {meta.builtDate}.</p>
+          <p className="text-xs text-muted">
+            Built {meta.builtDate}.{meta.enrichedDate && <> Baseline, afterglow and tags added {meta.enrichedDate}.</>}
+          </p>
         </Card>
       </section>
     </div>

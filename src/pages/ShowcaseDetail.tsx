@@ -9,6 +9,9 @@ import { DeltaValue } from '../components/DeltaValue';
 import { BarRowChart } from '../components/charts/BarRowChart';
 import { fmtDate, fmtDelta, fmtInt } from '../lib/format';
 import { cn } from '../lib/cn';
+import { TIPS } from '../lib/labels';
+import { showMedianLift } from '../lib/derive';
+import { TermsBlock } from '../components/AccessBadge';
 import type { IndexedGame } from '../data/types';
 
 export default function ShowcaseDetail() {
@@ -38,6 +41,8 @@ export default function ShowcaseDetail() {
         onClick: () => navigate(`/games/${r.game!.slug}`),
       }));
   }, [rows, navigate]);
+
+  const medianLift = useMemo(() => (show ? showMedianLift(show, byId) : null), [show, byId]);
 
   if (!show) {
     return (
@@ -86,7 +91,7 @@ export default function ShowcaseDetail() {
         )}
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <StatCard label="Games" value={fmtInt(show.games)} sub={`${show.onSteam} on Steam`} />
         <StatCard
           label="Σ dWL"
@@ -100,11 +105,23 @@ export default function ShowcaseDetail() {
         />
         <StatCard label="Avg dWL" value={fmtInt(show.avgDWL)} sub="per game" />
         <StatCard
+          label="Median lift"
+          value={<DeltaValue value={medianLift} />}
+          sub="above trend, per game"
+          tip={TIPS.medianLift}
+        />
+        <StatCard
           label="Hit rate"
           value={`${Math.round(show.hitRate * 100)}%`}
-          sub="≥ 1,000 dWL"
+          sub="games with ≥ 1,000 dWL"
+          tip={TIPS.hitRate}
         />
       </div>
+
+      <Card>
+        <SectionHeading title="How games get in" />
+        <TermsBlock terms={show.terms} />
+      </Card>
 
       {topMovers.length > 0 && (
         <Card>
@@ -115,15 +132,16 @@ export default function ShowcaseDetail() {
 
       <section>
         <SectionHeading title={`Lineup · ${show.lineup.length} segments`} />
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full min-w-[640px] text-sm">
+        <div className="overflow-x-auto rounded border-[1.5px] border-text bg-bg">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-border bg-surface text-left text-xs uppercase tracking-wide text-muted">
                 <th className="w-10 px-3 py-2.5 text-right">#</th>
                 <th className="px-3 py-2.5">Game</th>
                 <th className="px-3 py-2.5">Type</th>
                 <th className="hidden px-3 py-2.5 md:table-cell">Announcement</th>
-                <th className="px-3 py-2.5 text-right">dWL</th>
+                <th className="px-3 py-2.5 text-right" title={TIPS.dWL}>dWL</th>
+                <th className="px-3 py-2.5 text-right" title={TIPS.lift}>Lift</th>
                 <th className="px-3 py-2.5 text-right">dFollowers</th>
               </tr>
             </thead>
@@ -182,6 +200,9 @@ function LineupRow({
       </td>
       <td className="px-3 py-2.5 text-right">
         <DeltaValue value={game?.dWL ?? null} />
+      </td>
+      <td className="px-3 py-2.5 text-right">
+        <DeltaValue value={game?.lift ?? null} />
       </td>
       <td className="px-3 py-2.5 text-right">
         <DeltaValue value={game?.dFollowers ?? null} />

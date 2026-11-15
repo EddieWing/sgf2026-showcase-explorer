@@ -106,7 +106,7 @@ export default function Compare() {
         </button>
       </header>
 
-      <div className="overflow-x-auto rounded-2xl border border-border">
+      <div className="overflow-x-auto rounded border-[1.5px] border-text bg-bg">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-border bg-surface">

@@ -41,9 +41,19 @@ type SortField =
   | 'f13'
   | 'dFollowers'
   | 'growthPct'
-  | 'numShows';
+  | 'numShows'
+  | 'lift'
+  | 'liftX'
+  | 'dWL30'
+  | 'dWL90'
+  | 'paceRatio';
 
 const OPTIONAL_COLS = [
+  { key: 'liftX', label: '× trend' },
+  { key: 'dWL30', label: 'dWL +30d' },
+  { key: 'dWL90', label: 'dWL +90d' },
+  { key: 'paceRatio', label: 'Pace after (× before)' },
+  { key: 'genres', label: 'Steam genres' },
   { key: 'wl1', label: 'WL buildup (T−7d)' },
   { key: 'f1', label: 'Followers buildup (T−7d)' },
   { key: 'f13', label: 'Followers afterglow (T+7d)' },
@@ -57,7 +67,7 @@ const STATUS_OPTIONS = ['Released', 'Unreleased'];
 
 function num(g: IndexedGame, f: SortField): number | string | null {
   if (f === 'name') return g.name.toLowerCase();
-  return g[f] as number | null;
+  return (g[f] as number | null | undefined) ?? null;
 }
 
 export default function Explorer() {
@@ -70,6 +80,7 @@ export default function Explorer() {
   const { list: tiers, toggle: toggleTier } = useListParam('tier');
   const { list: platforms, toggle: togglePlatform } = useListParam('platform');
   const [status, setStatus] = useQueryParam('status');
+  const [genre, setGenre] = useQueryParam('genre');
   const [showcase, setShowcase] = useQueryParam('showcase');
   const [fresh, setFresh] = useQueryParam('fresh');
   const [hideNon, setHideNon] = useQueryParam('steam');
@@ -100,12 +111,13 @@ export default function Explorer() {
     const query = q.trim().toLowerCase();
     let rows = games.filter((g) => {
       if (query) {
-        const hay = `${g.name} ${g.publisher ?? ''} ${g.developer ?? ''}`.toLowerCase();
+        const hay = `${g.name} ${g.publisher ?? ''} ${g.developer ?? ''} ${(g.tags ?? []).join(' ')}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       if (tiers.length && !tiers.includes(g.tier)) return false;
       if (platforms.length && !platforms.some((p) => g.platforms.includes(p))) return false;
       if (status && g.status !== status) return false;
+      if (genre && !g.genres?.includes(genre)) return false;
       if (showcaseName && !g.showcases.includes(showcaseName)) return false;
       if (fresh === '1' && !g.fresh) return false;
       if (hideNon === '1' && !g.id) return false;
@@ -127,7 +139,13 @@ export default function Explorer() {
       return mult * (av - bv);
     });
     return rows;
-  }, [games, q, tiers, platforms, status, showcaseName, fresh, hideNon, sort]);
+  }, [games, q, tiers, platforms, status, genre, showcaseName, fresh, hideNon, sort]);
+
+  const genreOptions = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const g of games) for (const x of g.genres ?? []) c.set(x, (c.get(x) ?? 0) + 1);
+    return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  }, [games]);
 
   // expose current order for game-detail prev/next
   useEffect(() => {
@@ -147,6 +165,7 @@ export default function Explorer() {
     tiers.length +
     platforms.length +
     (status ? 1 : 0) +
+    (genre ? 1 : 0) +
     (showcase ? 1 : 0) +
     (fresh === '1' ? 1 : 0) +
     (hideNon === '1' ? 1 : 0);
@@ -217,7 +236,7 @@ export default function Explorer() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name, publisher, developer…"
+            placeholder="Search name, publisher, developer, Steam tag…"
             className="w-full rounded-lg border border-border bg-surface py-2.5 pl-9 pr-9 text-sm outline-none focus:border-accent"
             aria-label="Search games"
           />
@@ -266,6 +285,9 @@ export default function Explorer() {
           togglePlatform={togglePlatform}
           status={status}
           setStatus={setStatus}
+          genre={genre}
+          setGenre={setGenre}
+          genres={genreOptions}
           showcase={showcase}
           setShowcase={setShowcase}
           showcases={raw?.showcases ?? []}
@@ -338,60 +360,89 @@ function DesktopTable({
   const showGrowth = visibleOpt.has('growthPct');
   const showStatus = visibleOpt.has('status');
   const showFirst = visibleOpt.has('firstShowcase');
+  const showLiftX = visibleOpt.has('liftX');
+  const show30 = visibleOpt.has('dWL30');
+  const show90 = visibleOpt.has('dWL90');
+  const showPace = visibleOpt.has('paceRatio');
+  const showGenres = visibleOpt.has('genres');
 
   return (
-    <div className="hidden rounded-2xl border border-border md:block">
+    <div className="hidden rounded border-[1.5px] border-text bg-bg md:block">
       <div
         ref={setScrollEl}
         className="h-[68vh] overflow-auto scroll-thin"
         style={{ contain: 'paint' }}
       >
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[1180px] text-sm">
           <thead className="sticky top-0 z-10 bg-surface">
-            <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
-              <th className="w-9 px-2 py-2.5" />
-              <th className="px-3 py-2.5">Game</th>
-              <th className="px-3 py-2.5">Publisher</th>
-              <th className="px-3 py-2.5">Platforms</th>
-              <SortTh field="numShows" sort={sort} setSort={setSort} className="text-right w-20">
+            <tr className="flex w-full items-center border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+              <th className="w-9 shrink-0 px-2 py-2.5" />
+              <th className="min-w-[260px] flex-[3] px-3 py-2.5">Game</th>
+              <th className="flex-[2] px-3 py-2.5">Publisher</th>
+              <th className="flex-[2] px-3 py-2.5">Platforms</th>
+              <SortTh field="numShows" sort={sort} setSort={setSort} className="w-20 shrink-0 text-right">
                 # shows
               </SortTh>
-              {showStatus && <th className="px-3 py-2.5">Status</th>}
-              {showFirst && <th className="px-3 py-2.5">First showcase</th>}
+              {showStatus && <th className="flex-1 px-3 py-2.5">Status</th>}
+              {showFirst && <th className="flex-[2] px-3 py-2.5">First showcase</th>}
+              {showGenres && <th className="flex-[2] px-3 py-2.5">Genres</th>}
               {showWl1 && (
-                <SortTh field="wl1" sort={sort} setSort={setSort} tip={TIPS.wlBuildup} className="text-right">
+                <SortTh field="wl1" sort={sort} setSort={setSort} tip={TIPS.wlBuildup} className="flex-1 text-right">
                   {LABELS.wlBuildup}
                 </SortTh>
               )}
-              <SortTh field="wl13" sort={sort} setSort={setSort} tip={TIPS.wlAfterglow} className="text-right">
+              <SortTh field="wl13" sort={sort} setSort={setSort} tip={TIPS.wlAfterglow} className="flex-1 text-right">
                 {LABELS.wlAfterglow}
               </SortTh>
-              <SortTh field="dWL" sort={sort} setSort={setSort} tip={TIPS.dWL} className="text-right">
+              <SortTh field="dWL" sort={sort} setSort={setSort} tip={TIPS.dWL} className="flex-1 text-right">
                 dWL
               </SortTh>
+              <SortTh field="lift" sort={sort} setSort={setSort} tip={TIPS.lift} className="flex-1 text-right">
+                Lift
+              </SortTh>
+              {showLiftX && (
+                <SortTh field="liftX" sort={sort} setSort={setSort} tip={TIPS.liftX} className="flex-1 text-right">
+                  × trend
+                </SortTh>
+              )}
+              {show30 && (
+                <SortTh field="dWL30" sort={sort} setSort={setSort} tip={TIPS.dWL30} className="flex-1 text-right">
+                  +30d
+                </SortTh>
+              )}
+              {show90 && (
+                <SortTh field="dWL90" sort={sort} setSort={setSort} tip={TIPS.dWL90} className="flex-1 text-right">
+                  +90d
+                </SortTh>
+              )}
+              {showPace && (
+                <SortTh field="paceRatio" sort={sort} setSort={setSort} tip={TIPS.paceRatio} className="flex-1 text-right">
+                  Pace after
+                </SortTh>
+              )}
               {showGrowth && (
-                <SortTh field="growthPct" sort={sort} setSort={setSort} tip={TIPS.growthPct} className="text-right">
+                <SortTh field="growthPct" sort={sort} setSort={setSort} tip={TIPS.growthPct} className="flex-1 text-right">
                   Growth
                 </SortTh>
               )}
               {showF1 && (
-                <SortTh field="f1" sort={sort} setSort={setSort} tip={TIPS.folBuildup} className="text-right">
+                <SortTh field="f1" sort={sort} setSort={setSort} tip={TIPS.folBuildup} className="flex-1 text-right">
                   {LABELS.folBuildup}
                 </SortTh>
               )}
               {showF13 && (
-                <SortTh field="f13" sort={sort} setSort={setSort} tip={TIPS.folAfterglow} className="text-right">
+                <SortTh field="f13" sort={sort} setSort={setSort} tip={TIPS.folAfterglow} className="flex-1 text-right">
                   {LABELS.folAfterglow}
                 </SortTh>
               )}
-              <SortTh field="dFollowers" sort={sort} setSort={setSort} tip={TIPS.dFollowers} className="text-right">
+              <SortTh field="dFollowers" sort={sort} setSort={setSort} tip={TIPS.dFollowers} className="flex-1 text-right">
                 dFollowers
               </SortTh>
             </tr>
           </thead>
         </table>
-        <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
-          <table className="w-full text-sm">
+        <div className="min-w-[1180px]" style={{ height: virt.getTotalSize(), position: 'relative' }}>
+          <table className="w-full min-w-[1180px] text-sm">
             <tbody>
               {virt.getVirtualItems().map((vi) => {
                 const g = rows[vi.index];
@@ -413,7 +464,7 @@ function DesktopTable({
                         aria-label={`Compare ${g.name}`}
                       />
                     </td>
-                    <td className="min-w-0 flex-[3] px-3">
+                    <td className="min-w-[260px] flex-[3] px-3">
                       <GameLink game={g} />
                     </td>
                     <td className="flex-[2] truncate px-3 text-muted">
@@ -429,6 +480,11 @@ function DesktopTable({
                     {showFirst && (
                       <td className="flex-[2] truncate px-3 text-muted">{g.firstShowcase}</td>
                     )}
+                    {showGenres && (
+                      <td className="flex-[2] truncate px-3 text-muted" title={(g.tags ?? []).join(', ')}>
+                        {(g.genres ?? []).join(', ') || '—'}
+                      </td>
+                    )}
                     {showWl1 && (
                       <td className="flex-1 px-3 text-right tabular text-muted">
                         {fmtInt(g.wl1)}
@@ -438,6 +494,30 @@ function DesktopTable({
                     <td className="flex-1 px-3 text-right">
                       <DeltaValue value={g.dWL} />
                     </td>
+                    <td className="flex-1 px-3 text-right">
+                      <DeltaValue value={g.lift ?? null} />
+                    </td>
+                    {showLiftX && (
+                      <td className="flex-1 px-3 text-right tabular">
+                        {g.liftX ? `${g.liftX.toFixed(1)}×` : '—'}
+                      </td>
+                    )}
+                    {show30 && (
+                      <td className="flex-1 px-3 text-right">
+                        <DeltaValue value={g.dWL30 ?? null} />
+                      </td>
+                    )}
+                    {show90 && (
+                      <td className="flex-1 px-3 text-right" title={g.launchedAt ? `Launched ${g.launchedAt}` : undefined}>
+                        <DeltaValue value={g.dWL90 ?? null} />
+                        {g.launchedAt && <span className="ml-1 text-[10px] text-muted">L</span>}
+                      </td>
+                    )}
+                    {showPace && (
+                      <td className="flex-1 px-3 text-right tabular">
+                        {g.paceRatio ? `${g.paceRatio.toFixed(1)}×` : '—'}
+                      </td>
+                    )}
                     {showGrowth && (
                       <td className="flex-1 px-3 text-right">
                         <DeltaValue value={g.growthPct} pct />
@@ -488,7 +568,7 @@ function SortTh({
       <button
         onClick={() => setSort(field)}
         className={cn(
-          'inline-flex items-center gap-1 hover:text-text',
+          'inline-flex items-center gap-1 uppercase hover:text-text',
           active && 'text-text',
         )}
       >
@@ -533,7 +613,7 @@ function MobileList({
               className="absolute left-0 w-full px-0.5"
               style={{ transform: `translateY(${vi.start}px)`, height: 92 }}
             >
-              <div className="m-1 rounded-xl border border-border bg-surface p-3">
+              <div className="m-1 rounded border-[1.5px] border-text bg-bg p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <GameLink game={g} showSteam={false} />
@@ -557,7 +637,7 @@ function MobileList({
                     dWL <DeltaValue value={g.dWL} />
                   </span>
                   <span className="text-muted">
-                    dFol <DeltaValue value={g.dFollowers} />
+                    Lift <DeltaValue value={g.lift ?? null} />
                   </span>
                   <span className="ml-auto text-xs text-muted">{g.numShows} shows</span>
                 </div>
@@ -579,6 +659,9 @@ function FilterPanel({
   togglePlatform,
   status,
   setStatus,
+  genre,
+  setGenre,
+  genres,
   showcase,
   setShowcase,
   showcases,
@@ -593,6 +676,9 @@ function FilterPanel({
   togglePlatform: (v: string) => void;
   status: string;
   setStatus: (v: string) => void;
+  genre: string;
+  setGenre: (v: string) => void;
+  genres: string[];
   showcase: string;
   setShowcase: (v: string) => void;
   showcases: { id: string; name: string }[];
@@ -602,8 +688,8 @@ function FilterPanel({
   setHideNon: (v: boolean) => void;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="rounded border-[1.5px] border-text bg-bg p-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
             Tier
@@ -645,6 +731,24 @@ function FilterPanel({
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {s}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            Steam genre
+          </p>
+          <select
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+            className="w-full rounded-lg border border-border bg-bg px-2.5 py-2 text-sm outline-none focus:border-accent"
+          >
+            <option value="">Any genre</option>
+            {genres.map((x) => (
+              <option key={x} value={x}>
+                {x}
               </option>
             ))}
           </select>
