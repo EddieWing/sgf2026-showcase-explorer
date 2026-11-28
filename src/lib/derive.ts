@@ -1,4 +1,4 @@
-import type { Game, IndexedGame, Dataset } from '../data/types';
+import type { Game, IndexedGame, Dataset, Showcase, LineupItem } from '../data/types';
 import { gameSlug } from './slug';
 
 export const PLATFORM_ORDER = ['PC', 'PS5', 'Xbox', 'Switch 2', 'Switch', 'Mac'];
@@ -276,4 +276,178 @@ function pct(frac: number | null): string {
   if (frac === null) return '—';
   const p = frac * 100;
   return `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`;
+}
+
+// ---- Showcase strategy slices (lift, announcement type, slot, genre, afterglow) ----
+
+export function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+export const TIER_GROUPS = ['Indie', 'III / AA', 'AAA'] as const;
+export type TierGroup = (typeof TIER_GROUPS)[number];
+export function tierGroup(t: string): TierGroup {
+  return t === 'Indie' ? 'Indie' : t === 'AAA' ? 'AAA' : 'III / AA';
+}
+
+/** Rows with fewer games than this show a dot instead of a median. */
+export const MIN_N = 5;
+
+export interface Cell {
+  n: number;
+  median: number | null;
+}
+export interface SliceRow {
+  key: string;
+  label: string;
+  all: Cell;
+  groups: Record<TierGroup, Cell>;
+}
+
+function cell(games: Game[], metric: (g: Game) => number | null | undefined): Cell {
+  const v = games.map(metric).filter((x): x is number => typeof x === 'number');
+  return { n: v.length, median: v.length >= MIN_N ? median(v) : null };
+}
+
+function sliceRow(
+  key: string,
+  label: string,
+  games: Game[],
+  metric: (g: Game) => number | null | undefined,
+): SliceRow {
+  const groups = {} as Record<TierGroup, Cell>;
+  for (const tg of TIER_GROUPS) groups[tg] = cell(games.filter((g) => tierGroup(g.tier) === tg), metric);
+  return { key, label, all: cell(games, metric), groups };
+}
+
+export const liftOf = (g: Game) => g.lift;
+
+export interface Appearance {
+  game: IndexedGame;
+  show: Showcase;
+  item: LineupItem;
+  /** 1-based slot and lineup length */
+  order: number;
+  size: number;
+}
+
+/** Each Steam game's segment in its first showcase (the show that defines T). */
+export function firstAppearances(ds: Dataset, byId: Map<string, IndexedGame>): Appearance[] {
+  const showByName = new Map(ds.showcases.map((s) => [s.name, s]));
+  const out: Appearance[] = [];
+  for (const game of byId.values()) {
+    const show = showByName.get(game.firstShowcase);
+    if (!show) continue;
+    const item = show.lineup.find((l) => l.gameId === game.id);
+    if (!item) continue;
+    out.push({ game, show, item, order: item.order, size: show.lineup.length });
+  }
+  return out;
+}
+
+export const TYPE_LABELS: Record<string, string> = {
+  reveal: 'World premiere / reveal',
+  demo: 'Demo or playtest',
+  trailer: 'New trailer',
+  date: 'Release date',
+  launch: 'Out now',
+  update: 'Update',
+  dlc: 'DLC',
+  other: 'Other',
+};
+
+export function byAnnouncementType(apps: Appearance[]): SliceRow[] {
+  const types = Object.keys(TYPE_LABELS);
+  return types
+    .map((t) =>
+      sliceRow(
+        t,
+        TYPE_LABELS[t],
+        apps.filter((a) => (a.item.type ?? 'other') === t).map((a) => a.game),
+        liftOf,
+      ),
+    )
+    .filter((r) => r.all.n > 0)
+    .sort((a, b) => (b.all.median ?? -Infinity) - (a.all.median ?? -Infinity));
+}
+
+/** Slot position, only for shows whose running order is known exactly. */
+export function bySlot(apps: Appearance[]): SliceRow[] {
+  const exact = apps.filter((a) => a.show.orderConf === 'exact' && a.size >= 6);
+  const third = (a: Appearance) => (a.order - 1) / a.size;
+  const rows: [string, string, (a: Appearance) => boolean][] = [
+    ['opening', 'Opening slot (#1)', (a) => a.order === 1],
+    ['first', 'First third', (a) => third(a) < 1 / 3],
+    ['middle', 'Middle third', (a) => third(a) >= 1 / 3 && third(a) < 2 / 3],
+    ['last', 'Last third', (a) => third(a) >= 2 / 3],
+    ['closing', 'Closing slot', (a) => a.order === a.size],
+  ];
+  return rows.map(([key, label, f]) => sliceRow(key, label, exact.filter(f).map((a) => a.game), liftOf));
+}
+
+export function byGenre(games: Game[], limit = 8): SliceRow[] {
+  const counts = new Map<string, number>();
+  for (const g of games) for (const x of g.genres ?? []) counts.set(x, (counts.get(x) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([genre]) => sliceRow(genre, genre, games.filter((g) => g.genres?.includes(genre)), liftOf))
+    .sort((a, b) => (b.all.median ?? -Infinity) - (a.all.median ?? -Infinity));
+}
+
+export function byShowCount(games: Game[]): SliceRow[] {
+  return [
+    sliceRow('1', '1 show', games.filter((g) => g.numShows === 1), liftOf),
+    sliceRow('2', '2 shows', games.filter((g) => g.numShows === 2), liftOf),
+    sliceRow('3', '3+ shows', games.filter((g) => g.numShows >= 3), liftOf),
+  ];
+}
+
+export interface AfterglowRow {
+  group: TierGroup | 'All';
+  n: number;
+  paceRatio: number | null;
+  keptPace: number | null;
+  dWL: number | null;
+  dWL30: number | null;
+  dWL90: number | null;
+}
+
+/** Afterglow per tier group. Games that launched within 90 days are left out. */
+export function afterglow(games: Game[]): AfterglowRow[] {
+  const pool = games.filter((g) => g.lift !== undefined && !g.launchedAt);
+  const row = (group: AfterglowRow['group'], list: Game[]): AfterglowRow => {
+    const pr = list.map((g) => g.paceRatio).filter((x): x is number => typeof x === 'number');
+    const nums = (f: (g: Game) => number | null | undefined) =>
+      median(list.map(f).filter((x): x is number => typeof x === 'number'));
+    return {
+      group,
+      n: pr.length,
+      paceRatio: median(pr),
+      keptPace: pr.length ? pr.filter((x) => x > 1).length / pr.length : null,
+      dWL: nums((g) => g.dWL),
+      dWL30: nums((g) => g.dWL30),
+      dWL90: nums((g) => g.dWL90),
+    };
+  };
+  return [
+    ...TIER_GROUPS.map((tg) => row(tg, pool.filter((g) => tierGroup(g.tier) === tg))),
+    row('All', pool),
+  ];
+}
+
+/** Median lift of a show's Steam games (each game counted once). */
+export function showMedianLift(show: Showcase, byId: Map<string, IndexedGame>): number | null {
+  const seen = new Set<string>();
+  const v: number[] = [];
+  for (const l of show.lineup) {
+    if (!l.gameId || seen.has(l.gameId)) continue;
+    seen.add(l.gameId);
+    const g = byId.get(l.gameId);
+    if (g?.lift !== undefined) v.push(g.lift);
+  }
+  return median(v);
 }

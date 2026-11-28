@@ -24,6 +24,15 @@ const COLUMNS: { header: string; get: (g: IndexedGame) => unknown }[] = [
   { header: 'growthPct', get: (g) => (g.growthPct ?? '') },
   { header: 'fresh', get: (g) => (g.fresh ? 'true' : 'false') },
   { header: 'firstShowcase', get: (g) => g.firstShowcase },
+  { header: 'baseRatePerDay', get: (g) => g.baseRate ?? '' },
+  { header: 'lift', get: (g) => g.lift ?? '' },
+  { header: 'liftX', get: (g) => g.liftX ?? '' },
+  { header: 'dWL30', get: (g) => g.dWL30 ?? '' },
+  { header: 'dWL90', get: (g) => g.dWL90 ?? '' },
+  { header: 'paceRatio', get: (g) => g.paceRatio ?? '' },
+  { header: 'launchedAt', get: (g) => g.launchedAt ?? '' },
+  { header: 'genres', get: (g) => (g.genres ?? []).join(' / ') },
+  { header: 'tags', get: (g) => (g.tags ?? []).join(' / ') },
 ];
 
 export function gamesToCsv(games: IndexedGame[]): string {

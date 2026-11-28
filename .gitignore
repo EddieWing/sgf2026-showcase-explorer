@@ -8,3 +8,9 @@ dist-ssr
 
 *.tsbuildinfo
 .tmp-*
+
+dist-site
+
+.cache
+
+__pycache__/

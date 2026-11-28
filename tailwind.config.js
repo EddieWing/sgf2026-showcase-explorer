@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -17,10 +16,15 @@ export default {
         negative: 'rgb(var(--c-negative) / <alpha-value>)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'Archivo', 'system-ui', 'sans-serif'],
+        hand: ['Kalam', '"Comic Sans MS"', 'cursive'],
       },
+      // Style C: square-ish corners everywhere
       borderRadius: {
-        '2xl': '1rem',
+        md: '4px',
+        lg: '4px',
+        xl: '4px',
+        '2xl': '6px',
       },
       keyframes: {
         'fade-in': {

@@ -11,6 +11,7 @@ export interface Meta {
   onSteam: number;
   showcaseCount: number;
   metricFields: string[];
+  enrichedDate?: string;
   tierLegend: Record<string, string>;
   methodology: string[];
 }
@@ -37,6 +38,34 @@ export interface Game {
   growthPct: number | null;
   fresh: boolean;
   insight: string;
+  /** Added by scripts/enrich (Gamalytic daily history). Absent for games without history. */
+  baseRate?: number;
+  expected?: number;
+  lift?: number;
+  liftX?: number | null;
+  dWL30?: number | null;
+  dWL90?: number | null;
+  pacePost?: number;
+  paceRatio?: number | null;
+  launchedAt?: string;
+  tags?: string[];
+  genres?: string[];
+}
+
+export type ShowcaseAccess = 'open-call' | 'invite' | 'paid' | 'first-party' | 'unknown';
+
+export interface ShowcaseTerms {
+  access: ShowcaseAccess;
+  fee: string | null;
+  year: number | null;
+  source: string | null;
+  notes?: string;
+}
+
+/** Weekly wishlist curve per game, loaded lazily from data/series.json. */
+export interface SeriesFile {
+  offsets: number[];
+  games: Record<string, (number | null)[]>;
 }
 
 export interface LineupItem {
@@ -62,6 +91,7 @@ export interface Showcase {
   hitRate: number;
   topMover: string;
   lineup: LineupItem[];
+  terms?: ShowcaseTerms | null;
 }
 
 export interface Dataset {

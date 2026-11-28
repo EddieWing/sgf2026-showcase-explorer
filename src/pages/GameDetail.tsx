@@ -22,6 +22,8 @@ import { WindowExplainer } from '../components/WindowExplainer';
 import { fmtDate, fmtInt, windowDates } from '../lib/format';
 import { cn } from '../lib/cn';
 import type { IndexedGame } from '../data/types';
+import { TIPS } from '../lib/labels';
+import { WishlistCurve } from '../components/charts/WishlistCurve';
 
 export default function GameDetail() {
   const { id } = useParams();
@@ -150,7 +152,7 @@ export default function GameDetail() {
             </span>
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+          <div className="rounded border border-border bg-bg px-4 py-3 text-sm text-muted">
             <strong className="text-text">Window:</strong> {win.start} → {win.end}, centred on
             its {game.firstShowcase} showcase on {win.center}.
           </div>
@@ -198,6 +200,60 @@ export default function GameDetail() {
               delta={game.dFollowers}
             />
           </div>
+
+          {game.lift !== undefined && (
+            <section className="space-y-3">
+              <SectionHeading title="Against trend, and after the window" />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <StatCard
+                  label="Lift"
+                  tip={TIPS.lift}
+                  value={<DeltaValue value={game.lift} />}
+                  sub={game.liftX ? `${game.liftX.toFixed(1)}× the pre-show trend` : game.fresh ? 'fresh reveal, no trend' : 'trend too small to compare'}
+                />
+                <StatCard
+                  label="Pre-show pace"
+                  tip={TIPS.baseRate}
+                  value={fmtInt(game.baseRate)}
+                  sub="wishlists a day"
+                />
+                <StatCard label="dWL +30d" tip={TIPS.dWL30} value={<DeltaValue value={game.dWL30 ?? null} />} sub="vs T−7" />
+                <StatCard
+                  label="dWL +90d"
+                  tip={TIPS.dWL90}
+                  value={<DeltaValue value={game.dWL90 ?? null} />}
+                  sub={game.launchedAt ? `launched ${fmtDate(game.launchedAt)}` : 'vs T−7'}
+                />
+                <StatCard
+                  label="Pace after"
+                  tip={TIPS.paceRatio}
+                  value={game.paceRatio ? `${game.paceRatio.toFixed(1)}×` : '—'}
+                  sub={game.pacePost !== undefined ? `${fmtInt(game.pacePost)} a day, T+7 → T+30` : undefined}
+                />
+              </div>
+              <Card>
+                <p className="mb-2 text-sm text-muted">
+                  Weekly wishlists around the show. The shaded band is the ±7-day window, the dashed
+                  line is where the pre-show trend would have gone.
+                </p>
+                <WishlistCurve game={game} />
+              </Card>
+              {(game.tags?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="mr-1 font-semibold uppercase tracking-wide text-muted">Steam tags</span>
+                  {game.tags!.map((t) => (
+                    <Link
+                      key={t}
+                      to={`/games?q=${encodeURIComponent(t)}`}
+                      className="rounded-full border border-border px-2 py-0.5 hover:border-accent hover:text-accent"
+                    >
+                      {t}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </>
       ) : (
         <Card className="text-sm text-muted">
@@ -234,7 +290,7 @@ export default function GameDetail() {
             return (
               <div
                 key={name}
-                className="rounded-xl border border-border bg-surface p-3"
+                className="rounded border border-border bg-bg p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   {sc ? (
@@ -320,7 +376,7 @@ function TwoPoint({
         <span className="text-sm font-semibold">{label}</span>
         <DeltaValue value={delta} />
       </div>
-      <div className="relative mt-6 h-10">
+      <div className="relative mx-12 mt-6 h-10">
         <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-border" />
         <Dot pos={pa} label={aLabel} value={a} muted />
         <Dot pos={pb} label={bLabel} value={b} tone={up ? 'pos' : 'neg'} />
